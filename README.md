@@ -1,5 +1,5 @@
 ## Videos
-Tutorial Video : 
+Tutorial Video : https://youtu.be/x1wcTsv-AQI
 Proof that my works is under 4 hours : https://youtu.be/iwOMTRXnlp4
 
 ## Models
