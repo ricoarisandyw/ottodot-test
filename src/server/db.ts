@@ -7,7 +7,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient() {
-  const dbUrl = process.env.DATABASE_URL || 'file:./dev.db';
+  const isTest = process.env.NODE_ENV === 'test' || process.env.VITEST === 'true';
+  const dbUrl = isTest
+    ? (process.env.DATABASE_URL_TEST || 'file:./test.db')
+    : (process.env.DATABASE_URL || 'file:./dev.db');
   const resolvedUrl = dbUrl.startsWith('file:./')
     ? `file:${path.resolve(process.cwd(), dbUrl.slice(7))}`
     : dbUrl;

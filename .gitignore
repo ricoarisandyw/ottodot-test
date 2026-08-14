@@ -55,6 +55,11 @@ next-env.d.ts
 .claude
 .windsurf
 dev.db
+test.db
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
 logs/
 
 .obsidian
