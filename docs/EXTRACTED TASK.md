@@ -5,11 +5,11 @@ An actionable summary and task breakdown extracted from the core challenge, link
 ---
 
 ## ⏱️ 1. Project Constraints & Scope
-- [ ] **Timebox**: Cap effort at 3–4 hours. If incomplete, document next steps in README. ([[TASK#^timebox]])
+- [x] **Timebox**: Cap effort at 3–4 hours. If incomplete, document next steps in README. ([[TASK#^timebox]])
 - [x] **Capacity Rule**: Strictly capped at **4 students per trial class**. ([[TASK#^class-capacity]])
 - [x] **Scope Limitation**: Implement **trial booking only** (no regular enrollment). ([[TASK#^scope-trial-only]])
 - [x] **Frontend Expectation**: Polished frontend is **not** required; focus on data model, backend logic, invariants, and verification. ([[TASK#^frontend-scope]])
-- [ ] **Evaluation Priority**: Correct backend behavior & race/edge-case handling > UI polish. ([[TASK#^eval-priority]])
+- [x] **Evaluation Priority**: Correct backend behavior & race/edge-case handling > UI polish. ([[TASK#^eval-priority]])
 
 ---
 
@@ -36,7 +36,7 @@ sequenceDiagram
     A->>S: Tries to complete payment afterwards (Rejected / Refunded / Handled)
 ```
 - [x] Implement race resolution logic. ([[TASK#^race-scenario]])
-- [ ] Document chosen approach, rationale, and accepted tradeoffs in `README.md`. ([[TASK#^readme-approach]], [[TASK#^readme-why]], [[TASK#^readme-tradeoffs]])
+- [x] Document chosen approach, rationale, and accepted tradeoffs in `README.md`. ([[TASK#^readme-approach]], [[TASK#^readme-why]], [[TASK#^readme-tradeoffs]])
 
 ---
 
@@ -50,15 +50,15 @@ sequenceDiagram
 ---
 
 ## 🗄️ 5. Backend Design & Schema Requirements
-- [ ] **Data Model / Entities**: ([[TASK#^backend-schema]], [[TASK#^suggested-entities]], [[TASK#^dataset-format]])
+- [x] **Data Model / Entities**: ([[TASK#^backend-schema]], [[TASK#^suggested-entities]], [[TASK#^dataset-format]])
   - `parents`
   - `students`
   - `trial_classes` (max capacity = 4)
   - `bookings`
   - `payment_attempts`
 - [x] **Booking Status Lifecycle**: Support statuses like `pending_payment`, `confirmed`, `payment_failed`, `cancelled`. ([[TASK#^booking-statuses]])
-- [ ] **API / Actions**: Clean API endpoints, server actions, or backend service functions. ([[TASK#^backend-endpoints]])
-- [ ] **Layering Strategy**: Define which validation/invariants belong to UI, backend logic, database constraints (e.g. transactions, locks, unique indexes), or background jobs. ([[TASK#^backend-responsibility-layering]])
+- [x] **API / Actions**: Clean API endpoints, server actions, or backend service functions. ([[TASK#^backend-endpoints]])
+- [x] **Layering Strategy**: Define which validation/invariants belong to UI, backend logic, database constraints (e.g. transactions, locks, unique indexes), or background jobs. ([[TASK#^backend-responsibility-layering]])
 
 ---
 
@@ -75,19 +75,19 @@ Provide seed data or quick setup commands demonstrating:
 ## 📦 7. Deliverables Checklist
 - [x] **Public GitHub Repository** (No ZIP files). ([[TASK#^submit-repo]])
 - [x] **Implementation & Synthetic Data / Seed Setup**. ([[TASK#^seed-setup]])
-- [ ] **Automated Tests / Verification Steps**. ([[TASK#^eval-tests]])
-- [ ] **`README.md`**:
-  - [ ] How to run the solution ([[TASK#^readme-run]])
-  - [ ] What was built & time spent ([[TASK#^readme-built]], [[TASK#^readme-time]])
-  - [ ] Assumptions made ([[TASK#^readme-assumptions]])
-  - [ ] Key architecture & backend decisions ([[TASK#^readme-arch]])
-  - [ ] Deliberate scope cuts ([[TASK#^readme-cuts]])
-  - [ ] Production monitoring strategy ([[TASK#^readme-monitoring]])
-  - [ ] Next steps with more time ([[TASK#^readme-future]])
-- [ ] **`AI_USAGE.md`**:
-  - [ ] AI tools used & purpose ([[TASK#^ai-tools]], [[TASK#^ai-purpose]])
-  - [ ] Where AI accelerated development ([[TASK#^ai-acceleration]])
-  - [ ] Where AI output was corrected or rejected ([[TASK#^ai-correction]])
-  - [ ] What to change in future AI workflow ([[TASK#^ai-workflow-change]])
-  - [ ] Verification method for final code ([[TASK#^ai-verification]])
+- [x] **Automated Tests / Verification Steps**. ([[TASK#^eval-tests]])
+- [x] **`README.md`**:
+  - [x] How to run the solution ([[TASK#^readme-run]])
+  - [x] What was built & time spent ([[TASK#^readme-built]], [[TASK#^readme-time]])
+  - [x] Assumptions made ([[TASK#^readme-assumptions]])
+  - [x] Key architecture & backend decisions ([[TASK#^readme-arch]])
+  - [x] Deliberate scope cuts ([[TASK#^readme-cuts]])
+  - [x] Production monitoring strategy ([[TASK#^readme-monitoring]])
+  - [x] Next steps with more time ([[TASK#^readme-future]])
+- [x] **`AI_USAGE.md`**:
+  - [x] AI tools used & purpose ([[TASK#^ai-tools]], [[TASK#^ai-purpose]])
+  - [x] Where AI accelerated development ([[TASK#^ai-acceleration]])
+  - [x] Where AI output was corrected or rejected ([[TASK#^ai-correction]])
+  - [x] What to change in future AI workflow ([[TASK#^ai-workflow-change]])
+  - [x] Verification method for final code ([[TASK#^ai-verification]])
 - [ ] **Video Walkthrough (5–8 minutes)**: Screen recording explaining approach, last-seat race handling, and tradeoffs. ([[TASK#^submit-video]])
