@@ -3,7 +3,8 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { trpc } from '@/utils/trpc';
+import { trpc } from '@/lib/trpc';
+
 
 function PaymentIndexContent() {
   const { data: session, status } = useSession();

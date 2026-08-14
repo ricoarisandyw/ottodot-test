@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import bcrypt from 'bcryptjs';
 import { appRouter } from '../server/routers/_app';
 import { createInnerTRPCContext } from '../server/trpc';
-import { prisma } from '../server/db';
+import { prisma } from '../lib/prisma';
+
 
 describe('Authentication & RBAC Tests', () => {
   const testEmail = 'test_parent_auth@ottodot.com';

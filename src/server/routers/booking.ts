@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { createTRPCRouter, protectedProcedure } from '../trpc';
+import { createQueueMiddleware } from '../middleware/queue.middleware';
+import {
+  paymentQueue,
+  paymentQueueEvents,
+  PaymentJobData,
+  PaymentJobResult,
+} from '../queues/paymentQueue';
 
 const paymentAttemptSchema = z
   .object({
@@ -9,7 +16,7 @@ const paymentAttemptSchema = z
     amount: z.number(),
     status: z.string(),
     failureReason: z.string().nullable(),
-    createdAt: z.date(),
+    createdAt: z.coerce.date(),
   })
   .nullable();
 
@@ -23,8 +30,8 @@ const trialClassInfoSchema = z.object({
   id: z.string(),
   title: z.string(),
   subject: z.string(),
-  startTime: z.date().optional(),
-  endTime: z.date().optional(),
+  startTime: z.coerce.date().optional(),
+  endTime: z.coerce.date().optional(),
   maxCapacity: z.number().optional(),
 }).optional();
 
@@ -37,8 +44,26 @@ const bookingSchema = z.object({
   paymentAttempt: paymentAttemptSchema.optional(),
   student: studentInfoSchema,
   trialClass: trialClassInfoSchema,
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+});
+
+const paymentQueueMiddleware = createQueueMiddleware<{
+  bookingId: string;
+  simulateFailure?: boolean;
+  failureReason?: string;
+}, PaymentJobData, PaymentJobResult>({
+  queue: paymentQueue,
+  queueEvents: paymentQueueEvents,
+  jobName: 'PROCESS_PAYMENT',
+  timeoutMs: 15000,
+  mapInputToJobData: ({ ctx, input }) => ({
+    bookingId: input.bookingId,
+    userId: ctx.session!.user!.id,
+    userRole: ctx.session!.user!.role,
+    simulateFailure: input.simulateFailure,
+    failureReason: input.failureReason,
+  }),
 });
 
 export const bookingRouter = createTRPCRouter({
@@ -159,8 +184,8 @@ export const bookingRouter = createTRPCRouter({
         method: 'POST',
         path: '/trpc/booking.confirmPayment',
         tags: ['Bookings'],
-        summary: 'Confirm Payment with Atomic Concurrency Check (tRPC)',
-        description: 'Executes mock payment and atomically confirms the seat reservation within a Prisma transaction.',
+        summary: 'Confirm Payment via Queue Middleware (tRPC)',
+        description: 'Executes mock payment and confirms seat reservation sequentially via BullMQ queue middleware.',
         protect: true,
       },
     })
@@ -179,143 +204,9 @@ export const bookingRouter = createTRPCRouter({
         message: z.string(),
       })
     )
-    .mutation(async ({ ctx, input }) => {
-      // Execute atomically within a Prisma transaction to eliminate race conditions
-      return await ctx.prisma.$transaction(async (tx) => {
-        const booking = await tx.booking.findUnique({
-          where: { id: input.bookingId },
-          include: {
-            trialClass: true,
-            student: true,
-            paymentAttempt: true,
-          },
-        });
-
-        if (!booking) {
-          throw new TRPCError({
-            code: 'NOT_FOUND',
-            message: 'Booking record not found',
-          });
-        }
-
-        if (booking.userId !== ctx.session.user.id && ctx.session.user.role !== 'ADMIN') {
-          throw new TRPCError({
-            code: 'FORBIDDEN',
-            message: 'Unauthorized access to this booking',
-          });
-        }
-
-        // If already confirmed, return idempotently
-        if (booking.status === 'CONFIRMED') {
-          return {
-            success: true,
-            status: 'CONFIRMED',
-            booking,
-            message: 'Booking is already confirmed.',
-          };
-        }
-
-        // Handle simulated payment failure
-        if (input.simulateFailure) {
-          const reason = input.failureReason || 'Card declined / simulated payment failure';
-          await tx.paymentAttempt.upsert({
-            where: { bookingId: booking.id },
-            create: {
-              bookingId: booking.id,
-              amount: 25.0,
-              status: 'FAILED',
-              failureReason: reason,
-            },
-            update: {
-              status: 'FAILED',
-              failureReason: reason,
-            },
-          });
-
-          const updatedBooking = await tx.booking.update({
-            where: { id: booking.id },
-            data: { status: 'PAYMENT_FAILED' },
-            include: { paymentAttempt: true },
-          });
-
-          return {
-            success: false,
-            status: 'PAYMENT_FAILED',
-            booking: updatedBooking,
-            message: reason ? `Payment failed: ${reason}` : 'Payment simulation failed. Student was not added to the class roster.',
-          };
-        }
-
-        // Concurrency Guard: Recount confirmed seats inside transaction
-        const confirmedCount = await tx.booking.count({
-          where: {
-            trialClassId: booking.trialClassId,
-            status: 'CONFIRMED',
-          },
-        });
-
-        if (confirmedCount >= booking.trialClass.maxCapacity) {
-          // Class filled up before payment confirmation
-          await tx.paymentAttempt.upsert({
-            where: { bookingId: booking.id },
-            create: {
-              bookingId: booking.id,
-              amount: 25.0,
-              status: 'FAILED',
-              failureReason: 'Class reached maximum capacity (4) before payment completion',
-            },
-            update: {
-              status: 'FAILED',
-              failureReason: 'Class reached maximum capacity (4) before payment completion',
-            },
-          });
-
-          const updatedBooking = await tx.booking.update({
-            where: { id: booking.id },
-            data: { status: 'PAYMENT_FAILED' },
-            include: {
-              paymentAttempt: true,
-              student: true,
-              trialClass: true,
-            },
-          });
-
-          return {
-            success: false,
-            status: 'PAYMENT_FAILED',
-            booking: updatedBooking,
-            message: 'Class reached maximum capacity (4 students) before payment completion. Payment failed.',
-          };
-        }
-
-        // Success flow: Record payment and confirm seat
-        await tx.paymentAttempt.upsert({
-          where: { bookingId: booking.id },
-          create: {
-            bookingId: booking.id,
-            amount: 25.0,
-            status: 'SUCCESS',
-            failureReason: null,
-          },
-          update: {
-            status: 'SUCCESS',
-            failureReason: null,
-          },
-        });
-
-        const confirmedBooking = await tx.booking.update({
-          where: { id: booking.id },
-          data: { status: 'CONFIRMED' },
-          include: { paymentAttempt: true },
-        });
-
-        return {
-          success: true,
-          status: 'CONFIRMED',
-          booking: confirmedBooking,
-          message: 'Payment successful! Seat confirmed on class roster.',
-        };
-      });
+    .use(paymentQueueMiddleware)
+    .mutation(async ({ ctx }) => {
+      return (ctx as any).jobResult as PaymentJobResult;
     }),
 
   getStatus: protectedProcedure

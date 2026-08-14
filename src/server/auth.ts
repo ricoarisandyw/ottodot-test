@@ -2,7 +2,8 @@ import NextAuth, { type DefaultSession, type NextAuthConfig } from 'next-auth';
 import { type DefaultJWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
-import { prisma } from './db';
+import { prisma } from '../lib/prisma';
+
 
 declare module 'next-auth' {
   interface Session extends DefaultSession {

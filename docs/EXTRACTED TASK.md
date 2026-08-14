@@ -56,7 +56,7 @@ sequenceDiagram
   - `trial_classes` (max capacity = 4)
   - `bookings`
   - `payment_attempts`
-- [ ] **Booking Status Lifecycle**: Support statuses like `pending_payment`, `confirmed`, `payment_failed`, `cancelled`. ([[TASK#^booking-statuses]])
+- [x] **Booking Status Lifecycle**: Support statuses like `pending_payment`, `confirmed`, `payment_failed`, `cancelled`. ([[TASK#^booking-statuses]])
 - [ ] **API / Actions**: Clean API endpoints, server actions, or backend service functions. ([[TASK#^backend-endpoints]])
 - [ ] **Layering Strategy**: Define which validation/invariants belong to UI, backend logic, database constraints (e.g. transactions, locks, unique indexes), or background jobs. ([[TASK#^backend-responsibility-layering]])
 

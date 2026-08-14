@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
-import { trpc } from '@/utils/trpc';
+import { trpc } from '@/lib/trpc';
+
 
 export default function SignupPage() {
   const router = useRouter();

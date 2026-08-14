@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { prisma } from '../src/server/db';
+import { prisma } from '../src/lib/prisma';
+
 
 async function main() {
   console.log('🌱 Starting database seeding for Ottodot Trial Booking System...\n');

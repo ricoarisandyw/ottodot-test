@@ -3,7 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { useSession, signIn, signOut } from 'next-auth/react';
-import { trpc } from '@/utils/trpc';
+import { trpc } from '@/lib/trpc';
+
 import { ClassList } from '@/components/ClassList';
 
 export default function HomePage() {

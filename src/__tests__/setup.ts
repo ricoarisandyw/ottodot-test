@@ -1,9 +1,19 @@
 import { beforeAll, afterAll } from 'vitest';
-import { prisma } from '../server/db';
+import { prisma } from '../lib/prisma';
+import { createPaymentWorker, paymentQueue, paymentQueueEvents } from '../server/queues/paymentQueue';
+import { redisConnection } from '../lib/redis';
+
+let testPaymentWorker: ReturnType<typeof createPaymentWorker>;
 
 beforeAll(async () => {
-  // Ensure DB connected
+  // Ensure DB connected and queue is completely clean of any leftover jobs
   await prisma.$connect();
+  await prisma.$executeRawUnsafe(`PRAGMA journal_mode = WAL;`);
+  await prisma.$executeRawUnsafe(`PRAGMA synchronous = NORMAL;`);
+  await paymentQueue.obliterate({ force: true }).catch(() => {});
+
+
+
 
   // Ensure test SQLite database schema is initialized
   await prisma.$executeRawUnsafe(`
@@ -72,8 +82,13 @@ beforeAll(async () => {
   await prisma.$executeRawUnsafe(`
     CREATE UNIQUE INDEX IF NOT EXISTS "PaymentAttempt_bookingId_key" ON "PaymentAttempt"("bookingId");
   `);
+
+  testPaymentWorker = createPaymentWorker();
 });
 
 afterAll(async () => {
-  await prisma.$disconnect();
+  if (testPaymentWorker) {
+    await testPaymentWorker.close();
+  }
 });
+

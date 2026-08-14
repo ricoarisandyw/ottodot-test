@@ -1,0 +1,5 @@
+  - [ ] AI tools used & purpose ([[TASK#^ai-tools]], [[TASK#^ai-purpose]])
+  - [ ] Where AI accelerated development ([[TASK#^ai-acceleration]])
+  - [ ] Where AI output was corrected or rejected ([[TASK#^ai-correction]])
+  - [ ] What to change in future AI workflow ([[TASK#^ai-workflow-change]])
+  - [ ] Verification method for final code ([[TASK#^ai-verification]])

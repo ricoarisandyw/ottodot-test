@@ -41,7 +41,7 @@ function LoginForm() {
       });
 
       if (res?.error) {
-        setError(res.error);
+        setError('Invalid email or password. Please check your credentials.');
       } else if (res?.ok) {
         router.push('/');
         router.refresh();

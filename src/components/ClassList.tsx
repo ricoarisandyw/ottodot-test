@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { trpc } from '@/utils/trpc';
+import { trpc } from '@/lib/trpc';
+
 
 interface ClassListProps {
   onSelectClass?: (classId: string) => void;
