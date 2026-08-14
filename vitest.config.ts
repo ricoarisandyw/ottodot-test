@@ -6,10 +6,18 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
+    include: ['src/__tests__/**/*.test.ts'],
+    fileParallelism: false,
+    server: {
+      deps: {
+        inline: ['next-auth', 'next'],
+      },
+    },
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      'next/server': 'next/server.js',
     },
   },
 });

@@ -13,6 +13,21 @@ const paymentAttemptSchema = z
   })
   .nullable();
 
+const studentInfoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  age: z.number().nullable().optional(),
+}).optional();
+
+const trialClassInfoSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  subject: z.string(),
+  startTime: z.date().optional(),
+  endTime: z.date().optional(),
+  maxCapacity: z.number().optional(),
+}).optional();
+
 const bookingSchema = z.object({
   id: z.string(),
   studentId: z.string(),
@@ -20,6 +35,8 @@ const bookingSchema = z.object({
   userId: z.string(),
   status: z.string(),
   paymentAttempt: paymentAttemptSchema.optional(),
+  student: studentInfoSchema,
+  trialClass: trialClassInfoSchema,
   createdAt: z.date(),
   updatedAt: z.date(),
 });
@@ -151,6 +168,7 @@ export const bookingRouter = createTRPCRouter({
       z.object({
         bookingId: z.string().min(1, 'Booking ID is required'),
         simulateFailure: z.boolean().optional().default(false),
+        failureReason: z.string().optional(),
       })
     )
     .output(
@@ -199,17 +217,18 @@ export const bookingRouter = createTRPCRouter({
 
         // Handle simulated payment failure
         if (input.simulateFailure) {
+          const reason = input.failureReason || 'Card declined / simulated payment failure';
           await tx.paymentAttempt.upsert({
             where: { bookingId: booking.id },
             create: {
               bookingId: booking.id,
               amount: 25.0,
               status: 'FAILED',
-              failureReason: 'Card declined / simulated payment failure',
+              failureReason: reason,
             },
             update: {
               status: 'FAILED',
-              failureReason: 'Card declined / simulated payment failure',
+              failureReason: reason,
             },
           });
 
@@ -223,7 +242,7 @@ export const bookingRouter = createTRPCRouter({
             success: false,
             status: 'PAYMENT_FAILED',
             booking: updatedBooking,
-            message: 'Payment simulation failed. Student was not added to the class roster.',
+            message: reason ? `Payment failed: ${reason}` : 'Payment simulation failed. Student was not added to the class roster.',
           };
         }
 

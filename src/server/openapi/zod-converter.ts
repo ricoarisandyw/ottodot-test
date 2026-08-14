@@ -237,7 +237,13 @@ export function zodObjectToQueryParameters(schema: any): OpenApiParameter[] {
     unwrapped instanceof z.ZodEffects ||
     unwrapped instanceof z.ZodDefault
   ) {
-    unwrapped = unwrapped._def.innerType || unwrapped._def.schema;
+    if ('innerType' in unwrapped._def) {
+      unwrapped = (unwrapped._def as any).innerType;
+    } else if ('schema' in unwrapped._def) {
+      unwrapped = (unwrapped._def as any).schema;
+    } else {
+      break;
+    }
   }
 
   if (!(unwrapped instanceof z.ZodObject)) {

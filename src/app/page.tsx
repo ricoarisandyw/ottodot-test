@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { trpc } from '@/utils/trpc';
+import { ClassList } from '@/components/ClassList';
 
 export default function HomePage() {
   const { data: session, status } = useSession();
@@ -176,6 +177,26 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* Available Trial Classes Section */}
+        <div style={{ marginBottom: '2.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <div>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span>📚</span>
+                <span>Available Trial Classes</span>
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: '0.2rem' }}>
+                Live capacity tracking with strictly enforced 4-seat limits.
+              </p>
+            </div>
+            <Link href="/booking" className="btn btn-outline btn-sm">
+              <span>Full Booking View →</span>
+            </Link>
+          </div>
+
+          <ClassList showBookLink={true} />
+        </div>
+
         {/* Feature Matrix / Checklist */}
         <div className="card">
           <h2 style={{ fontSize: '1.15rem', fontWeight: 700, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -184,9 +205,9 @@ export default function HomePage() {
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
             <div style={{ background: 'var(--bg-input)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-              <div style={{ fontWeight: 600, color: '#6ee7b7', marginBottom: '0.25rem' }}>✓ Type-Safe Auth Flow</div>
+              <div style={{ fontWeight: 600, color: '#6ee7b7', marginBottom: '0.25rem' }}>✓ Live Availability Counter</div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                Zod-validated registration, bcryptjs hashed passwords, and NextAuth session tokens.
+                Real-time seat counter and visual slot meter reflecting instant database confirmations.
               </div>
             </div>
             <div style={{ background: 'var(--bg-input)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
@@ -196,9 +217,9 @@ export default function HomePage() {
               </div>
             </div>
             <div style={{ background: 'var(--bg-input)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-              <div style={{ fontWeight: 600, color: '#6ee7b7', marginBottom: '0.25rem' }}>✓ Instant Test Switcher</div>
+              <div style={{ fontWeight: 600, color: '#6ee7b7', marginBottom: '0.25rem' }}>✓ Concurrency-Safe Booking</div>
               <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                1-click switcher to test parent reservations and admin rosters with zero friction.
+                Atomic Prisma transaction ensures zero overbooking even under simultaneous checkout attempts.
               </div>
             </div>
           </div>
