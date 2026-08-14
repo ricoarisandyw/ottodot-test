@@ -1,3 +1,7 @@
+---
+status: DONE
+---
+
 # 🏗️ Architecture & Technology Stack
 
 This document outlines the selected technology stack, system architecture, role model, and concurrency guarantees for the **Ottodot Trial Booking Reliability System**.
