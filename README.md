@@ -1,3 +1,7 @@
+## Videos
+Tutorial Video : 
+Proof that my works is under 4 hours : https://youtu.be/iwOMTRXnlp4
+
 ## Models
 1. PARENT is included as USER because students don't have account control, meaning only 2 roles, which I believe makes one model enough.
 2. `Student` is the Parent's child. The relation is many-to-one because many children can have one parent.
