@@ -162,7 +162,7 @@ This document outlines the complete test suite for the **Ottodot Trial Booking R
 ```typescript
 // tests/concurrency.test.ts
 import { describe, it, expect } from 'vitest';
-import { prisma } from '../src/server/db';
+import { prisma } from '../src/lib/prisma';
 import { appRouter } from '../src/server/routers/_app';
 import { createInnerTRPCContext } from '../src/server/trpc';
 

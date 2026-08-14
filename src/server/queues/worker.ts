@@ -1,7 +1,7 @@
 import { Job } from 'bullmq';
 import { createBookingWorker, BookingJobData } from './bookingQueue';
 import { createPaymentWorker } from './paymentQueue';
-import { prisma } from '../db';
+import { prisma } from '../../lib/prisma';
 
 console.log('🚀 Starting BullMQ Workers (Payment & Booking)...');
 

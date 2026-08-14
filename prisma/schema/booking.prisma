@@ -1,0 +1,15 @@
+model Booking {
+  id             String          @id @default(cuid())
+  studentId      String
+  student        Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  trialClassId   String
+  trialClass     TrialClass      @relation(fields: [trialClassId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         BookingStatus   @default(PENDING_PAYMENT)
+  paymentAttempt PaymentAttempt?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([studentId, trialClassId])
+}

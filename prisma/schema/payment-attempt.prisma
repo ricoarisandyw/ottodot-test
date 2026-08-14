@@ -1,0 +1,9 @@
+model PaymentAttempt {
+  id            String        @id @default(cuid())
+  bookingId     String        @unique
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount        Float         @default(25.0)
+  status        PaymentStatus
+  failureReason String?
+  createdAt     DateTime      @default(now())
+}

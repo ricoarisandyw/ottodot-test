@@ -1,0 +1,10 @@
+model TrialClass {
+  id          String    @id @default(cuid())
+  title       String
+  subject     String
+  startTime   DateTime
+  endTime     DateTime
+  maxCapacity Int       @default(4)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+}

@@ -6,7 +6,7 @@ import { httpBatchLink } from '@trpc/client';
 import { SessionProvider } from 'next-auth/react';
 import superjson from 'superjson';
 import { trpc } from '@/lib/trpc';
-import { getBaseUrl } from '@/utils';
+import { getBaseUrl } from '@/utils/url';
 
 
 export function Providers({ children }: { children: React.ReactNode }) {

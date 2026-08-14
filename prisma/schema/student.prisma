@@ -1,0 +1,9 @@
+model Student {
+  id        String    @id @default(cuid())
+  name      String
+  age       Int?
+  parentId  String
+  parent    User      @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
