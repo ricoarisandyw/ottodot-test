@@ -14,3 +14,5 @@ In your `README.md`, explain:
 - [ ] ==the approach you chose== ^readme-approach
 - [ ]  ==why you chose it== ^readme-why
 - [ ] ==what tradeoffs you accepted== ^readme-tradeoffs
+
+## Models

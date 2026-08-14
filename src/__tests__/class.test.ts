@@ -129,4 +129,24 @@ describe('Trial Class Router Tests', () => {
       'Admin access required for this action'
     );
   });
+
+  it('throws NOT_FOUND when querying non-existent class by ID or roster', async () => {
+    const caller = appRouter.createCaller(createInnerTRPCContext({ session: null }));
+    await expect(caller.class.getById({ classId: 'non-existent-id' })).rejects.toThrowError(
+      'Trial class not found'
+    );
+
+    const adminCaller = appRouter.createCaller(
+      createInnerTRPCContext({
+        session: {
+          user: adminUser,
+          expires: new Date(Date.now() + 3600000).toISOString(),
+        },
+      })
+    );
+    await expect(adminCaller.class.roster({ classId: 'non-existent-id' })).rejects.toThrowError(
+      'Trial class not found'
+    );
+  });
 });
+

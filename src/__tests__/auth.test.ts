@@ -124,4 +124,36 @@ describe('Authentication & RBAC Tests', () => {
 
     await expect(unauthedCaller.auth.me()).rejects.toThrowError('You must be logged in to access this resource');
   });
+
+  it('returns current session via auth.getSession', async () => {
+    const caller = appRouter.createCaller(
+      createInnerTRPCContext({
+        session: {
+          user: { id: 'dummy-id', name: 'Test', email: 'test@example.com', role: 'PARENT' },
+          expires: new Date(Date.now() + 3600000).toISOString(),
+        },
+      })
+    );
+
+    const session = await caller.auth.getSession();
+    expect(session?.user?.id).toBe('dummy-id');
+
+    const nullCaller = appRouter.createCaller(createInnerTRPCContext({ session: null }));
+    const nullSession = await nullCaller.auth.getSession();
+    expect(nullSession).toBeNull();
+  });
+
+  it('throws NOT_FOUND when auth.me user is missing in database', async () => {
+    const caller = appRouter.createCaller(
+      createInnerTRPCContext({
+        session: {
+          user: { id: 'deleted-user-id', name: 'Ghost', email: 'ghost@example.com', role: 'PARENT' },
+          expires: new Date(Date.now() + 3600000).toISOString(),
+        },
+      })
+    );
+
+    await expect(caller.auth.me()).rejects.toThrowError('User profile not found');
+  });
 });
+
