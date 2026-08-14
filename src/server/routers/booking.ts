@@ -270,15 +270,22 @@ export const bookingRouter = createTRPCRouter({
             },
           });
 
-          await tx.booking.update({
+          const updatedBooking = await tx.booking.update({
             where: { id: booking.id },
-            data: { status: 'CANCELLED' },
+            data: { status: 'PAYMENT_FAILED' },
+            include: {
+              paymentAttempt: true,
+              student: true,
+              trialClass: true,
+            },
           });
 
-          throw new TRPCError({
-            code: 'CONFLICT',
-            message: 'Class reached maximum capacity (4 students) before payment completion. Seat reservation cancelled.',
-          });
+          return {
+            success: false,
+            status: 'PAYMENT_FAILED',
+            booking: updatedBooking,
+            message: 'Class reached maximum capacity (4 students) before payment completion. Payment failed.',
+          };
         }
 
         // Success flow: Record payment and confirm seat
@@ -349,6 +356,63 @@ export const bookingRouter = createTRPCRouter({
       }
 
       return booking;
+    }),
+
+  cancel: protectedProcedure
+    .meta({
+      openapi: {
+        method: 'POST',
+        path: '/trpc/booking.cancel',
+        tags: ['Bookings'],
+        summary: 'Cancel Booking (tRPC)',
+        description: 'Cancels a pending or failed booking reservation.',
+        protect: true,
+      },
+    })
+    .input(z.object({ bookingId: z.string().min(1, 'Booking ID is required') }))
+    .output(bookingSchema)
+    .mutation(async ({ ctx, input }) => {
+      const booking = await ctx.prisma.booking.findUnique({
+        where: { id: input.bookingId },
+        include: {
+          student: true,
+          trialClass: true,
+          paymentAttempt: true,
+        },
+      });
+
+      if (!booking) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Booking not found',
+        });
+      }
+
+      if (booking.userId !== ctx.session.user.id && ctx.session.user.role !== 'ADMIN') {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'Unauthorized access to this booking',
+        });
+      }
+
+      if (booking.status === 'CONFIRMED') {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Confirmed bookings cannot be cancelled via this payment page.',
+        });
+      }
+
+      const cancelledBooking = await ctx.prisma.booking.update({
+        where: { id: booking.id },
+        data: { status: 'CANCELLED' },
+        include: {
+          student: true,
+          trialClass: true,
+          paymentAttempt: true,
+        },
+      });
+
+      return cancelledBooking;
     }),
 
   myBookings: protectedProcedure

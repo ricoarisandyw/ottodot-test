@@ -173,4 +173,29 @@ describe('Booking & Student Router Tests', () => {
     expect(targetClass?.confirmedCount).toBe(0);
     expect(targetClass?.remainingSeats).toBe(4);
   });
+
+  it('allows cancelling a pending booking reservation', async () => {
+    const caller = appRouter.createCaller(
+      createInnerTRPCContext({
+        session: {
+          user: parentUser,
+          expires: new Date(Date.now() + 3600000).toISOString(),
+        },
+      })
+    );
+
+    const booking = await caller.booking.create({
+      studentId: student1Id,
+      trialClassId: testClassId,
+    });
+    expect(booking.status).toBe('PENDING_PAYMENT');
+
+    const cancelled = await caller.booking.cancel({
+      bookingId: booking.id,
+    });
+    expect(cancelled.status).toBe('CANCELLED');
+
+    const statusCheck = await caller.booking.getStatus({ bookingId: booking.id });
+    expect(statusCheck.status).toBe('CANCELLED');
+  });
 });

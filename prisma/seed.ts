@@ -2,9 +2,9 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../src/server/db';
 
 async function main() {
-  console.log('🌱 Starting database seeding...');
+  console.log('🌱 Starting database seeding for Ottodot Trial Booking System...\n');
 
-  // Clean existing records
+  // Clean existing records (respecting cascading and foreign keys)
   await prisma.paymentAttempt.deleteMany();
   await prisma.booking.deleteMany();
   await prisma.trialClass.deleteMany();
@@ -13,7 +13,9 @@ async function main() {
 
   const defaultPassword = await bcrypt.hash('password123', 10);
 
-  // 1. Create Admin Account
+  // ==========================================
+  // 1. Create Users (Admin & Parents)
+  // ==========================================
   const admin = await prisma.user.create({
     data: {
       email: 'admin@ottodot.com',
@@ -22,9 +24,7 @@ async function main() {
       role: 'ADMIN',
     },
   });
-  console.log('✅ Created Admin:', admin.email);
 
-  // 2. Create Parent Accounts
   const parent1 = await prisma.user.create({
     data: {
       email: 'parent1@ottodot.com',
@@ -51,10 +51,18 @@ async function main() {
       role: 'PARENT',
     },
   });
-  console.log('✅ Created Parents: parent1, parent2, parent3');
 
-  // 3. Create Students
-  const student1 = await prisma.student.create({
+  console.log('👥 Created Users:');
+  console.log(`   - Admin:    ${admin.email} (Role: ADMIN)`);
+  console.log(`   - Parent 1: ${parent1.email}`);
+  console.log(`   - Parent 2: ${parent2.email}`);
+  console.log(`   - Parent 3: ${parent3.email}\n`);
+
+  // ==========================================
+  // 2. Create Students
+  // ==========================================
+  // Parent 1's children
+  const studentLeo = await prisma.student.create({
     data: {
       name: 'Leo Tan',
       age: 8,
@@ -62,23 +70,7 @@ async function main() {
     },
   });
 
-  const student2 = await prisma.student.create({
-    data: {
-      name: 'Maya Lim',
-      age: 7,
-      parentId: parent2.id,
-    },
-  });
-
-  const student3 = await prisma.student.create({
-    data: {
-      name: 'Noah Rostova',
-      age: 9,
-      parentId: parent3.id,
-    },
-  });
-
-  const extraStudent1 = await prisma.student.create({
+  const studentLucas = await prisma.student.create({
     data: {
       name: 'Lucas Wong',
       age: 8,
@@ -86,7 +78,16 @@ async function main() {
     },
   });
 
-  const extraStudent2 = await prisma.student.create({
+  // Parent 2's children
+  const studentMaya = await prisma.student.create({
+    data: {
+      name: 'Maya Lim',
+      age: 7,
+      parentId: parent2.id,
+    },
+  });
+
+  const studentSophia = await prisma.student.create({
     data: {
       name: 'Sophia Chen',
       age: 9,
@@ -94,12 +95,29 @@ async function main() {
     },
   });
 
-  // 4. Create Trial Classes
+  // Parent 3's child
+  const studentNoah = await prisma.student.create({
+    data: {
+      name: 'Noah Rostova',
+      age: 9,
+      parentId: parent3.id,
+    },
+  });
+
+  console.log('👶 Created Students:');
+  console.log(`   - Parent 1: Leo Tan (${studentLeo.id}), Lucas Wong (${studentLucas.id})`);
+  console.log(`   - Parent 2: Maya Lim (${studentMaya.id}), Sophia Chen (${studentSophia.id})`);
+  console.log(`   - Parent 3: Noah Rostova (${studentNoah.id})\n`);
+
+  // ==========================================
+  // 3. Create Trial Classes & Scenarios
+  // ==========================================
   const now = new Date();
   const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const dayAfterTomorrow = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const threeDaysLater = new Date(now.getTime() + 72 * 60 * 60 * 1000);
 
-  // Class 1: Available (0/4 booked)
+  // SCENARIO 1: Open Available Class (0/4 Confirmed)
   const classOpen = await prisma.trialClass.create({
     data: {
       title: '🧪 Fun Science Explorer: Chemical Reactions',
@@ -110,7 +128,8 @@ async function main() {
     },
   });
 
-  // Class 2: Near Full (3/4 booked - 1 seat remaining)
+  // SCENARIO 2 & 3: Near-Full Class (3/4 Confirmed - 1 Seat Remaining)
+  // Used for: Last-seat race test & Duplicate booking test (Leo Tan already booked)
   const classNearFull = await prisma.trialClass.create({
     data: {
       title: '📐 Math Olympiad Tactics & Logic Puzzles',
@@ -121,14 +140,18 @@ async function main() {
     },
   });
 
-  // Add 3 confirmed bookings to classNearFull
-  const nearFullStudents = [student1, student2, extraStudent1];
-  for (const st of nearFullStudents) {
+  const nearFullStudents = [
+    { student: studentLeo, parent: parent1 },
+    { student: studentMaya, parent: parent2 },
+    { student: studentNoah, parent: parent3 },
+  ];
+
+  for (const { student, parent } of nearFullStudents) {
     const booking = await prisma.booking.create({
       data: {
-        studentId: st.id,
+        studentId: student.id,
         trialClassId: classNearFull.id,
-        userId: st.parentId,
+        userId: parent.id,
         status: 'CONFIRMED',
       },
     });
@@ -141,25 +164,62 @@ async function main() {
     });
   }
 
-  // Class 3: Full (4/4 booked)
-  const classFull = await prisma.trialClass.create({
+  // SCENARIO 4: Payment Failure Simulation (0/4 Confirmed Roster)
+  // Has 1 PAYMENT_FAILED booking with FAILED PaymentAttempt.
+  // Proves child is NOT added to confirmed roster and seats remain 4/4 available.
+  const classPaymentFail = await prisma.trialClass.create({
     data: {
-      title: '🚀 Junior Space Academy & Rocket Physics',
-      subject: 'Astronomy & Physics',
-      startTime: new Date(dayAfterTomorrow.setHours(16, 0, 0, 0)),
-      endTime: new Date(dayAfterTomorrow.setHours(17, 0, 0, 0)),
+      title: '🎨 Creative Coding & Game Logic',
+      subject: 'Computer Science',
+      startTime: new Date(dayAfterTomorrow.setHours(10, 0, 0, 0)),
+      endTime: new Date(dayAfterTomorrow.setHours(11, 0, 0, 0)),
       maxCapacity: 4,
     },
   });
 
-  // Add 4 confirmed bookings to classFull
-  const fullStudents = [student1, student2, student3, extraStudent2];
-  for (const st of fullStudents) {
+  const failedBooking = await prisma.booking.create({
+    data: {
+      studentId: studentLucas.id,
+      trialClassId: classPaymentFail.id,
+      userId: parent1.id,
+      status: 'PAYMENT_FAILED',
+    },
+  });
+
+  await prisma.paymentAttempt.create({
+    data: {
+      bookingId: failedBooking.id,
+      amount: 25.0,
+      status: 'FAILED',
+      failureReason: 'Card declined: Insufficient funds (Mock Simulation)',
+    },
+  });
+
+  // SCENARIO 5: Full Class (4/4 Confirmed - 0 Seats Remaining)
+  // Tests rejection when booking an already full class
+  const classFull = await prisma.trialClass.create({
+    data: {
+      title: '🚀 Junior Space Academy & Rocket Physics',
+      subject: 'Astronomy & Physics',
+      startTime: new Date(threeDaysLater.setHours(16, 0, 0, 0)),
+      endTime: new Date(threeDaysLater.setHours(17, 0, 0, 0)),
+      maxCapacity: 4,
+    },
+  });
+
+  const fullClassRoster = [
+    { student: studentLeo, parent: parent1 },
+    { student: studentMaya, parent: parent2 },
+    { student: studentNoah, parent: parent3 },
+    { student: studentSophia, parent: parent2 },
+  ];
+
+  for (const { student, parent } of fullClassRoster) {
     const booking = await prisma.booking.create({
       data: {
-        studentId: st.id,
+        studentId: student.id,
         trialClassId: classFull.id,
-        userId: st.parentId,
+        userId: parent.id,
         status: 'CONFIRMED',
       },
     });
@@ -172,11 +232,24 @@ async function main() {
     });
   }
 
-  console.log('✅ Seeding completed successfully!');
-  console.log('📋 Test Accounts:');
-  console.log('   Admin:    admin@ottodot.com / password123');
-  console.log('   Parent 1: parent1@ottodot.com / password123');
-  console.log('   Parent 2: parent2@ottodot.com / password123');
+  // ==========================================
+  // Summary Log
+  // ==========================================
+  console.log('🏫 Seeded Classes & Test Scenarios:');
+  console.log(`   1. [OPEN: 0/4]        "${classOpen.title}" (ID: ${classOpen.id})`);
+  console.log(`   2. [NEAR-FULL: 3/4]   "${classNearFull.title}" (ID: ${classNearFull.id})`);
+  console.log(`      ↳ Confirmed Students: Leo Tan, Maya Lim, Noah Rostova (1 seat left for race test)`);
+  console.log(`   3. [PAYMENT FAIL: 0/4] "${classPaymentFail.title}" (ID: ${classPaymentFail.id})`);
+  console.log(`      ↳ Failed Booking: Lucas Wong (PAYMENT_FAILED - 0 confirmed students on roster)`);
+  console.log(`   4. [FULL: 4/4]        "${classFull.title}" (ID: ${classFull.id})`);
+  console.log(`      ↳ Confirmed Students: Leo, Maya, Noah, Sophia (0 seats left)`);
+
+  console.log('\n🔑 Test Accounts (Password: password123):');
+  console.log('   - Admin:    admin@ottodot.com');
+  console.log('   - Parent 1: parent1@ottodot.com (Children: Leo Tan, Lucas Wong)');
+  console.log('   - Parent 2: parent2@ottodot.com (Children: Maya Lim, Sophia Chen)');
+  console.log('   - Parent 3: parent3@ottodot.com (Children: Noah Rostova)');
+  console.log('\n✅ Seeding finished successfully!\n');
 }
 
 main()

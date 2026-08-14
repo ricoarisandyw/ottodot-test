@@ -143,17 +143,19 @@ describe('Last-Seat Concurrency & Race Condition Tests', () => {
     expect(bookingB.status).toBe('PENDING_PAYMENT');
 
     // Simulate simultaneous payment confirmation race
-    const results = await Promise.allSettled([
+    const results = await Promise.all([
       callerA.booking.confirmPayment({ bookingId: bookingA.id }),
       callerB.booking.confirmPayment({ bookingId: bookingB.id }),
     ]);
 
-    const fulfilled = results.filter((r) => r.status === 'fulfilled');
-    const rejected = results.filter((r) => r.status === 'rejected');
+    const successes = results.filter((r) => r.success);
+    const failures = results.filter((r) => !r.success);
 
-    // Exactly one must succeed and one must be rejected due to capacity limit
-    expect(fulfilled.length).toBe(1);
-    expect(rejected.length).toBe(1);
+    // Exactly one must succeed and one must fail due to capacity limit
+    expect(successes.length).toBe(1);
+    expect(failures.length).toBe(1);
+    expect(successes[0].status).toBe('CONFIRMED');
+    expect(failures[0].status).toBe('PAYMENT_FAILED');
 
     // Verify DB state: total confirmed bookings must be EXACTLY 4 (never 5)
     const confirmedBookings = await prisma.booking.findMany({
@@ -163,6 +165,20 @@ describe('Last-Seat Concurrency & Race Condition Tests', () => {
       },
     });
     expect(confirmedBookings.length).toBe(4);
+
+    // Verify the losing booking is recorded as PAYMENT_FAILED with a FAILED payment attempt
+    const failedBookings = await prisma.booking.findMany({
+      where: {
+        trialClassId: testClassId,
+        status: 'PAYMENT_FAILED',
+      },
+      include: {
+        paymentAttempt: true,
+      },
+    });
+    expect(failedBookings.length).toBe(1);
+    expect(failedBookings[0].status).toBe('PAYMENT_FAILED');
+    expect(failedBookings[0].paymentAttempt?.status).toBe('FAILED');
 
     // Verify public class listing reflects full capacity (0 seats remaining)
     const publicCaller = appRouter.createCaller(createInnerTRPCContext({ session: null }));

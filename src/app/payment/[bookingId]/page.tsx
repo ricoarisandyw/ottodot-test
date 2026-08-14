@@ -13,6 +13,7 @@ function PaymentPageContent() {
   const bookingId = params?.bookingId as string;
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -25,6 +26,7 @@ function PaymentPageContent() {
     );
 
   const confirmPaymentMutation = trpc.booking.confirmPayment.useMutation();
+  const cancelBookingMutation = trpc.booking.cancel.useMutation();
 
   // If already confirmed in database
   useEffect(() => {
@@ -34,7 +36,7 @@ function PaymentPageContent() {
   }, [booking]);
 
   const handlePay = async () => {
-    if (!bookingId || isProcessing) return;
+    if (!bookingId || isProcessing || isCancelling) return;
     setIsProcessing(true);
     setErrorMessage(null);
 
@@ -59,6 +61,25 @@ function PaymentPageContent() {
       refetch();
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!bookingId || isProcessing || isCancelling) return;
+    setIsCancelling(true);
+    setErrorMessage(null);
+
+    try {
+      await cancelBookingMutation.mutateAsync({
+        bookingId,
+      });
+      utils.booking.myBookings.invalidate();
+      utils.class.list.invalidate();
+      await refetch();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to cancel payment reservation.');
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -103,14 +124,55 @@ function PaymentPageContent() {
           <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>Payment</span>
         </div>
         <h1 style={{ fontSize: '1.8rem', fontWeight: 800, letterSpacing: '-0.02em' }}>
-          {isSuccess ? 'Payment Confirmed' : 'Confirm & Pay'}
+          {isSuccess
+            ? 'Payment Confirmed'
+            : booking?.status === 'CANCELLED'
+            ? 'Reservation Cancelled'
+            : 'Confirm & Pay'}
         </h1>
       </div>
 
       {/* Main Card */}
       <div className="card">
-        {/* SUCCESS STATE */}
-        {isSuccess ? (
+        {/* CANCELLED STATE */}
+        {booking?.status === 'CANCELLED' ? (
+          <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
+            <div
+              style={{
+                width: '60px',
+                height: '60px',
+                background: 'rgba(239, 68, 68, 0.15)',
+                border: '2px solid #ef4444',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.8rem',
+                margin: '0 auto 1rem',
+                color: '#ef4444',
+              }}
+            >
+              ✕
+            </div>
+
+            <span className="badge badge-warning" style={{ marginBottom: '0.5rem' }}>
+              RESERVATION CANCELLED
+            </span>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '0.3rem' }}>
+              Payment Cancelled
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+              This payment session was cancelled. You can choose another class or re-book anytime.
+            </p>
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <Link href="/booking" className="btn btn-primary btn-block">
+                ← Back to Trial Classes
+              </Link>
+            </div>
+          </div>
+        ) : isSuccess ? (
+          /* SUCCESS STATE */
           <div style={{ textAlign: 'center', padding: '0.5rem 0' }}>
             <div
               style={{
@@ -231,16 +293,28 @@ function PaymentPageContent() {
               </div>
             </div>
 
-            {/* Big PAY Button */}
-            <button
-              type="button"
-              onClick={handlePay}
-              disabled={isProcessing}
-              className="btn btn-primary btn-block"
-              style={{ height: '50px', fontSize: '1.05rem', fontWeight: 700 }}
-            >
-              {isProcessing ? 'Processing Payment...' : '💳 PAY $25.00 SGD'}
-            </button>
+            {/* Action Buttons: Pay and Cancel */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={handlePay}
+                disabled={isProcessing || isCancelling}
+                className="btn btn-primary btn-block"
+                style={{ height: '50px', fontSize: '1.05rem', fontWeight: 700 }}
+              >
+                {isProcessing ? 'Processing Payment...' : '💳 PAY $25.00 SGD'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={isProcessing || isCancelling}
+                className="btn btn-outline btn-block"
+                style={{ height: '44px', fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-secondary)' }}
+              >
+                {isCancelling ? 'Cancelling Payment...' : '✕ Cancel Payment'}
+              </button>
+            </div>
 
             <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               🔒 Instant atomic seat confirmation (capped at 4 students per class)
