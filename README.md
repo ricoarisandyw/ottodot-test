@@ -29,15 +29,15 @@ The queue job is sent before the user pays to check the winning condition. When 
 ![[image-server.png|182]]
 
 ## How to run this app
-1. Prerequisites: Node.js, npm, and Docker.
-2. Install packages with `npm install`.
+1. Prerequisites: Node.js, pnpm, and Docker.
+2. Install packages with `pnpm install`.
 3. Database installation:
 	1. Generate the database client using `npx prisma generate`.
 	2. Push the database schema using `npx prisma db push`.
-	3. Seed the database using `npm run db:seed`.
+	3. Seed the database using `pnpm run db:seed`.
 4. Message queue setup:
 	1. Run `docker compose up -d`.
-5. Run `npm run dev` or `npm run start`.
+5. Run `pnpm run dev` or `pnpm run start`.
 
 ## What was built
 Trial booking system with race condition handling.
