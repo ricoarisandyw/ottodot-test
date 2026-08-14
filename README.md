@@ -1,12 +1,12 @@
 ## Models
-1. PARENT included as USER because student don't have account control mean only 2 roles which I believe one models is enough.
-2. `Student` is Parent's child. The relation is many to one because many children can has one parent.
-3. `Payment Attempt` containing status "success", "failed", "cancel". it's to maintain analytics layer.
+1. PARENT is included as USER because students don't have account control, meaning only 2 roles, which I believe makes one model enough.
+2. `Student` is the Parent's child. The relation is many-to-one because many children can have one parent.
+3. `Payment Attempt` contains statuses "success", "failed", and "cancel". It is to maintain the analytics layer.
 
-## Why I choose tRPC
-As a Fullstack developer, I choose Next.js
-Following the task, I analyze the requirement is mostly about backend.
-I choose tRPC which closest to API pattern. There's middleware, open api also. tRPC also super easy to be used with frontend of Next.js because it's type safe already.
+## Why I chose tRPC
+As a Fullstack developer, I chose Next.js.
+Following the task, I analyzed that the requirement is mostly about the backend.
+I chose tRPC, which is closest to the API pattern. There are middlewares and OpenAPI support as well. tRPC is also super easy to use with the Next.js frontend because it is already type-safe.
 
 ## How do I prevent duplicate booking?
 - Disable button
@@ -15,49 +15,47 @@ I choose tRPC which closest to API pattern. There's middleware, open api also. t
 	- Booking one class
 
 ## How do I handle payment failure?
-Payment failure is happen when the parent lost the race to book from another parent. To achieve accountability principal, we should keep track / log it with giving status PAYMENT_FAILURE.
+Payment failure happens when a parent loses the race to book against another parent. To achieve the accountability principle, we should keep track / log it by setting the status to `PAYMENT_FAILED`.
 
-## How do I handle compete for last seat?
-I am using BullMQ. in simple way, it's redis wrapper (fastest KV database). it can update data in milisecond. Whoever paid first, they will got the seat.
-The queue being sent before user paid to check winning condition. when win, then continue to payment. when lost, then payment won't continue.
+## How do I handle competing for the last seat?
+I am using BullMQ. In simple terms, it is a Redis wrapper (fastest key-value database). It can update data in milliseconds. Whoever pays first gets the seat.
+The queue job is sent before the user pays to check the winning condition. When won, it continues to payment. When lost, the payment will not continue.
 
 ## Backend Layering
 
-1. Backend path/route is managed using Next.js dynamic app route
+1. Backend paths/routes are managed using Next.js dynamic app routes:
 ![[image-path.png|138]]
-2. Server code is grouped in folder `server`. lib for code using library, utils for code without library (like string processing).
+2. Server code is grouped in the `server` folder. `lib` is for code using third-party libraries, and `utils` is for code without external libraries (like string processing):
 ![[image-server.png|182]]
 
-
 ## How to run this app
-1. I assume you already has node & npm & docker
-2. install package with `npm install`
-3. database installation
-	1. generate the database code using `npx prisma generate`
-	2. install the database schema `npx prisma db push`
-	3. seed the database `npm run db:seed`
-4. message queue installation
-	1. run `docker compose up -d`
-5. run `npm run dev` atau `npm run start`
+1. Prerequisites: Node.js, npm, and Docker.
+2. Install packages with `npm install`.
+3. Database installation:
+	1. Generate the database client using `npx prisma generate`.
+	2. Push the database schema using `npx prisma db push`.
+	3. Seed the database using `npm run db:seed`.
+4. Message queue setup:
+	1. Run `docker compose up -d`.
+5. Run `npm run dev` or `npm run start`.
 
 ## What was built
-Trial booking system with race condition
+Trial booking system with race condition handling.
 
-### Assumption made
-- no need to add data from 0
-- UI no need to be fancy, so I just follow what AI given to me
-- I am allowed to use docker to preparing fast database like redis
-- payment is simply click "pay", no need to provide any options.
+### Assumptions made
+- No need to create data from scratch (seed data is provided).
+- UI does not need to be fancy, so I just followed what AI generated for me.
+- I am allowed to use Docker to run fast databases like Redis.
+- Payment is simply clicking "pay", with no need to provide external gateway options.
 
-### Key Architecture & Decision
+### Key Architecture & Decisions
 
 ## Scope Cuts
-- you mention trial class. Which I think same as booking movie ticket system. so there's no recurring class.
-- payment is 
+- You mentioned trial classes, which I treat similarly to a movie ticket booking system. Therefore, there are no recurring classes.
 
 ## Production & Monitoring Strategy
-- Monitored using winston which write the files to folder `logs/[timestamp].txt`
+- Monitored using Winston, which writes logs to `logs/[timestamp].log`.
 
-## If I got more time
-- I will do the high level view to see modular scope. But because the requirement already detail then no need to do it.
-- I call higher level is situation layer. it's less technical but I think if I could breakdown from the top to bottom then AI will easier to understanding whole project.
+## If I had more time
+- I would design a high-level view to define modular scope. However, because the requirements were already detailed, there was no immediate need to do it.
+- I call the higher level the "situation layer". It is less technical, but if I could break down the system from top to bottom, AI would have an easier time understanding the whole project.
