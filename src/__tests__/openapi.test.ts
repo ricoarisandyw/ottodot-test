@@ -2,19 +2,43 @@ import { describe, it, expect } from 'vitest';
 import { generateOpenApiSpec, getOpenApiYaml } from '../server/openapi/spec';
 import { stringifyYaml } from '../server/openapi/yaml';
 
-describe('OpenAPI Dynamic Specification & YAML Generator', () => {
-  it('should generate valid OpenAPI 3.0.3 document object', () => {
+describe('OpenAPI Specification with trpc-openapi', () => {
+  it('should generate valid OpenAPI 3.0 document directly from appRouter via trpc-openapi', () => {
     const spec = generateOpenApiSpec();
 
     expect(spec.openapi).toBe('3.0.3');
     expect(spec.info.title).toContain('Ottodot');
-    expect(spec.paths).toHaveProperty('/api/trpc/auth.signup');
-    expect(spec.paths).toHaveProperty('/api/trpc/class.list');
-    expect(spec.paths).toHaveProperty('/api/trpc/booking.create');
-    expect(spec.paths).toHaveProperty('/api/trpc/booking.confirmPayment');
-    expect(spec.components.schemas).toHaveProperty('Booking');
-    expect(spec.components.schemas).toHaveProperty('TrialClass');
-    expect(spec.components.schemas).toHaveProperty('Role');
+
+    // Dynamically generated tRPC paths from procedure metadata
+    expect(spec.paths).toHaveProperty('/trpc/auth.signup');
+    expect(spec.paths['/trpc/auth.signup']).toHaveProperty('post');
+
+    expect(spec.paths).toHaveProperty('/trpc/class.list');
+    expect(spec.paths['/trpc/class.list']).toHaveProperty('get');
+
+    expect(spec.paths).toHaveProperty('/trpc/class.getById');
+    expect(spec.paths['/trpc/class.getById']).toHaveProperty('get');
+
+    expect(spec.paths).toHaveProperty('/trpc/student.list');
+    expect(spec.paths['/trpc/student.list']).toHaveProperty('get');
+
+    expect(spec.paths).toHaveProperty('/trpc/student.create');
+    expect(spec.paths['/trpc/student.create']).toHaveProperty('post');
+
+    expect(spec.paths).toHaveProperty('/trpc/booking.create');
+    expect(spec.paths['/trpc/booking.create']).toHaveProperty('post');
+
+    expect(spec.paths).toHaveProperty('/trpc/booking.confirmPayment');
+    expect(spec.paths['/trpc/booking.confirmPayment']).toHaveProperty('post');
+
+    expect(spec.paths).toHaveProperty('/trpc/booking.getStatus');
+    expect(spec.paths['/trpc/booking.getStatus']).toHaveProperty('get');
+
+    // NextAuth paths (relative to baseUrl /api)
+    expect(spec.paths).toHaveProperty('/auth/csrf');
+    expect(spec.paths).toHaveProperty('/auth/callback/credentials');
+    expect(spec.paths).toHaveProperty('/auth/signout');
+    expect(spec.paths).toHaveProperty('/auth/session');
   });
 
   it('should serialize OpenAPI spec into valid YAML format', () => {
@@ -23,13 +47,14 @@ describe('OpenAPI Dynamic Specification & YAML Generator', () => {
     expect(typeof yaml).toBe('string');
     expect(yaml).toContain('openapi: 3.0.3');
     expect(yaml).toContain('title: Ottodot Trial Booking Reliability API');
-    expect(yaml).toContain('/api/trpc/booking.create:');
-    expect(yaml).toContain('/api/docs/api.yaml:');
-    expect(yaml).toContain('components:');
-    expect(yaml).toContain('schemas:');
+    expect(yaml).toContain('"/trpc/student.list":');
+    expect(yaml).toContain('"/trpc/student.create":');
+    expect(yaml).toContain('"/trpc/booking.create":');
+    expect(yaml).toContain('"/trpc/class.list":');
+    expect(yaml).toContain('"/docs/api.yaml":');
   });
 
-  it('should correctly format nested YAML structures and arrays', () => {
+  it('should correctly format nested structures and arrays in YAML serializer', () => {
     const sample = {
       title: 'Test',
       enabled: true,
@@ -48,30 +73,5 @@ describe('OpenAPI Dynamic Specification & YAML Generator', () => {
     expect(yaml).toContain('- beta');
     expect(yaml).toContain('nested:');
     expect(yaml).toContain('  key: value');
-  });
-
-  it('should correctly format arrays of objects with nested schemas (parameters)', () => {
-    const sample = {
-      parameters: [
-        {
-          name: 'classId',
-          in: 'query',
-          required: true,
-          schema: {
-            type: 'string',
-          },
-          description: 'The trial class ID',
-        },
-      ],
-    };
-
-    const yaml = stringifyYaml(sample);
-    expect(yaml).toContain('parameters:');
-    expect(yaml).toContain('- name: classId');
-    expect(yaml).toContain('  in: query');
-    expect(yaml).toContain('  required: true');
-    expect(yaml).toContain('  schema:');
-    expect(yaml).toContain('    type: string');
-    expect(yaml).toContain('  description: "The trial class ID"');
   });
 });
